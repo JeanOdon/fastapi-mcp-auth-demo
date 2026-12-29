@@ -1,0 +1,16 @@
+=== 1. REST : Depends(require_api_key) fonctionne ===
+GET /admin/revenue sans cle: 401 {"detail":"Invalid or missing X-API-Key"}
+GET /admin/revenue avec X-API-Key: 200 {"revenue_eur":42000}
+GET /items/plumbus/stock (public): 200 5
+
+=== 2. MCP ouvert : Depends() NE protege PAS les tools ===
+initialize /assistant sans token: 200
+tools/list sans token: 200 -> ['get_stock', 'admin_revenue_tool']
+schema admin_revenue_tool (arguments_client): {"properties": {"api_key": {"type": "string"}}, "required": ["api_key"], "type": "object", "additionalProperties": false}
+tools/call get_stock sans auth: 200 -> {'jsonrpc': '2.0', 'id': 1, 'result': {'_meta': {'fastmcp': {'wrap_result': True}}, 'content': [{'text': '5', 'type': 'text'}], 'isError': False, 'structuredContent': {'result': 5}}}
+tools/call admin_revenue_tool avec api_key fourni par le client: 200 -> {'jsonrpc': '2.0', 'id': 1, 'result': {'content': [{'text': '{"revenue_eur":42000}', 'type': 'text'}], 'isError': False, 'structuredContent': {'revenue_eur': 42000}}}
+
+=== 3. MCP protege : app.mcp(auth=...) ===
+initialize /assistant sans token: 401
+initialize /assistant avec Bearer valide: 200
+tools/list avec Bearer valide: 200 -> ['get_stock', 'admin_revenue_tool']
